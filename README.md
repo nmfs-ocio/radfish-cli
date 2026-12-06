@@ -7,7 +7,7 @@
 
 # System Requirements
 
-- Node.js v20+
+- Node.js v22+
 - `tar` v3.3+
 
 # Creating a project

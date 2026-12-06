@@ -26,7 +26,7 @@ jobs:
 
     steps:
       - name: Check admin permissions
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const { data: { permission } } = await github.rest.repos.getCollaboratorPermissionLevel({
@@ -41,13 +41,13 @@ jobs:
 
       - name: Generate App Token
         id: app-token
-        uses: actions/create-github-app-token@v1
+        uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ secrets.RELEASE_BOT_APP_ID }}
+          client-id: ${{ secrets.RELEASE_BOT_APP_ID }}
           private-key: ${{ secrets.RELEASE_BOT_PRIVATE_KEY }}
 
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
         with:
           ref: ${{ github.ref }}
           token: ${{ steps.app-token.outputs.token }}
@@ -58,9 +58,9 @@ jobs:
           git config --global user.email "Radfish-Release-Bot[bot]@users.noreply.github.com"
 
       - name: Setup Node.js
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
-          node-version: "20"
+          node-version: "24"
           registry-url: 'https://npm.pkg.github.com'
 
       - name: Install dependencies
@@ -114,19 +114,18 @@ jobs:
 
       - name: Create GitHub Release
         if: success()
-        uses: actions/create-release@v1
         env:
-          GITHUB_TOKEN: ${{ steps.app-token.outputs.token }}
-        with:
-          tag_name: "create-radfish-app@${{ steps.bump-version.outputs.new_version }}"
-          release_name: "create-radfish-app@${{ steps.bump-version.outputs.new_version }}"
-          body: |
-            Release of @nmfs-ocio/create-radfish-app version ${{ steps.bump-version.outputs.new_version }}
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          VERSION: ${{ steps.bump-version.outputs.new_version }}
+        run: |
+          set -e
+          TAG="create-radfish-app@${VERSION}"
+          PRERELEASE=""
+          if [[ "$VERSION" == *"-rc."* ]]; then PRERELEASE="--prerelease"; fi
+          gh release create "$TAG" --repo "${{ github.repository }}" --title "$TAG" --verify-tag $PRERELEASE --notes "Release of @nmfs-ocio/create-radfish-app version ${VERSION}
 
-            ## Changes
-            See [commit history](https://github.com/${{ github.repository }}/commits/create-radfish-app@${{ steps.bump-version.outputs.new_version }}) for detailed changes.
-          draft: false
-          prerelease: ${{ contains(steps.bump-version.outputs.new_version, '-rc.') }}
+          ## Changes
+          See [commit history](https://github.com/${{ github.repository }}/commits/${TAG}) for detailed changes."
 
       - name: Rollback version on failure
         if: failure() && steps.bump-version.conclusion == 'success'
