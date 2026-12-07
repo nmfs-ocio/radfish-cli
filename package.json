@@ -6,7 +6,7 @@
   "version": "0.2.6",
   "description": "A cli tool for bootstrapping a radfish app",
   "engines": {
-    "node": ">=20"
+    "node": ">=22"
   },
   "bin": {
     "create-radfish-app": "./index.js"
